@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>إدارة مكتبة سادسي</title>
+<style>body{margin:0 auto;max-width:520px;padding:16px;background:#f8f4f0;color:#2f2f31;font:17px/1.6 sans-serif;overflow-wrap:anywhere}
+input,select,button{font:inherit;min-height:48px;width:100%;box-sizing:border-box;margin-bottom:8px;border-radius:14px;border:1px solid #d8cdc6;padding:8px 12px;background:#fff;color:inherit}
+button{background:#b4532f;color:#fff;border:0}.it{display:flex;gap:8px;border-bottom:1px solid #d8cdc6;padding:8px 0}.it div{flex:1}.it button{width:auto;margin:0}</style></head><body>
+<h1>إدارة المكتبة</h1>
+<form id="f">
+<select name="g" aria-label="الصف"><option>السادس الأدبي</option><option>السادس العلمي</option><option>الخامس</option><option>الرابع</option><option>الثالث المتوسط</option></select>
+<select name="t" aria-label="النوع"><option>الكتب</option><option>الملازم</option><option>الأسئلة الجاهزة</option></select>
+<input name="s" required placeholder="المادة">
+<input name="title" required placeholder="العنوان">
+<label>اختر الملف لأخذ اسمه<input type="file" accept="application/pdf,image/*" onchange="if(this.files[0])f.url.value=this.files[0].name"></label>
+<input name="url" required placeholder="اسم الملف أو رابط https" dir="ltr">
+<button>أضف إلى القائمة</button></form>
+<button onclick="save()">تنزيل library.json</button>
+<label>استيراد library.json سابق<input type="file" accept=".json" onchange="imp(this)"></label>
+<div id="list"></div>
+<script>
+let items=[];const f=document.getElementById('f');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const order=['الكتب','الملازم','الأسئلة الجاهزة'];
+function draw(){items.sort((a,b)=>a.g.localeCompare(b.g,'ar')||order.indexOf(a.t)-order.indexOf(b.t)||a.s.localeCompare(b.s,'ar')||a.title.localeCompare(b.title,'ar',{numeric:true}));
+try{localStorage.setItem('sadisi-lib',JSON.stringify(items))}catch(e){}
+document.getElementById('list').innerHTML=items.map((x,i)=>`<div class="it"><div>${esc(x.title)}<br><small>${esc(x.g)}، ${esc(x.t)}، ${esc(x.s)}</small></div><button onclick="items.splice(${i},1);draw()">حذف</button></div>`).join('')}
+f.onsubmit=e=>{e.preventDefault();items.push(Object.fromEntries([...new FormData(f)].filter(([k])=>['g','t','s','title','url'].includes(k))));f.title.value=f.url.value='';draw()};
+async function imp(i){try{const d=JSON.parse(await i.files[0].text());if(!Array.isArray(d.items))throw 0;items=d.items;draw()}catch(e){alert('ملف غير صالح')}}
+function save(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({items},null,1)],{type:'application/json'}));a.download='library.json';a.click()}
+(async()=>{try{items=JSON.parse(localStorage.getItem('sadisi-lib'))||[];if(!items.length){const r=await fetch('library.json',{cache:'no-cache'});if(r.ok)items=(await r.json()).items}}catch(e){}draw()})();
+</script></body></html>
